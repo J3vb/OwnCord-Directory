@@ -63,6 +63,8 @@ export function getJson({ address, name, port, path, timeoutMs = TIMEOUT_MS }) {
     req.on("error", (err) =>
       reject(signal.aborted ? new Error("the server did not answer in time") : err),
     );
+    // An answer that switches protocols ends the request with neither an answer nor an error.
+    req.on("close", () => reject(new Error("the server closed the connection")));
     req.end();
   });
 }

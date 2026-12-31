@@ -20,13 +20,14 @@ Turn Discovery off in the admin panel. The list drops your server at the next ch
 
 ## For the maintainer
 
-| Label you add | On | What happens |
+| Comment | In | What happens |
 | --- | --- | --- |
-| `approved` | an application that has `checks-passed` | The server is read once more and listed. If its text changed since the check, the label comes off and you see the new text first. |
-| `approved` | an issue named "Changed listing" | The new name, description and tags go into the list. |
-| `removed` | any issue that holds the server's address | The server leaves the list. |
+| `/approve` and the code | an application, or an issue named "Changed listing" | The server is read once more and listed. The code belongs to one exact text: when the server's text changed after you read it, nothing is listed and you see the new text first. |
+| `/remove` and an address | any open issue | That server leaves the list. |
 
-Only the owner of this repository can do this; the same labels from anyone else do nothing.
+The code stands under the text to approve. Take it only from what **github-actions** wrote, because anyone can comment in an issue. Only the owner of this repository can give these two orders; from anyone else they do nothing.
+
+To refuse an application or a changed text, close the issue.
 
 Every six hours a check reads all listed servers. It marks servers that do not answer as `offline` and removes them after 14 days. It marks servers that take no new members as `hidden`. It removes servers that turned Discovery off. When a name, a description or tags changed, the list keeps the approved text and an issue asks you to look.
 

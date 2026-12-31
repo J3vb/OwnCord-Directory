@@ -1,6 +1,6 @@
 // Runs on a schedule: asks every listed server whether it still wants to be listed, and what it says now.
 import { pathToFileURL } from "node:url";
-import { changeBody } from "./apply.mjs";
+import { changeBody, settle } from "./apply.mjs";
 import { github } from "./lib/github.mjs";
 import { findRow, removeRow, reviewedHash, stamp } from "./lib/list.mjs";
 import { REMOVE_AFTER_DAYS } from "./lib/options.mjs";
@@ -59,7 +59,8 @@ async function syncChangeIssues(list, answers, gh) {
     if (answer?.state !== "up" || answer.problems.length > 0) continue;
     if (reviewedHash(row.host, answer.card) !== reviewedHash(row.host, row)) wanted.set(row.host, answer.card);
   }
-  const open = (await gh.openIssues({ labels: LABEL.changed })).filter((i) => i.user.login === BOT);
+  const mine = async (query) => (await gh.issues({ labels: LABEL.changed, ...query })).filter((i) => i.user.login === BOT);
+  const open = await mine({ state: "open" });
   for (const issue of open) {
     const seen = readMarker(issue.body);
     const card = seen && wanted.get(seen.host);
@@ -73,10 +74,17 @@ async function syncChangeIssues(list, answers, gh) {
     const answer = row && answers.get(row.host);
     if (row && (answer?.state !== "up" || answer.problems.length > 0)) continue;
     await gh.comment(issue.number, "Nothing left to look at: the text is the approved one again, or the server left the list.");
-    await gh.editIssue(issue.number, { state: "closed", state_reason: "not_planned" });
+    await settle(gh, issue, "not_planned");
   }
+  if (wanted.size === 0) return;
+  const refused = new Set((await mine({ state: "closed" })).map((i) => readMarker(i.body)?.hash));
   for (const [host, card] of wanted)
-    await gh.openIssue({ title: `Changed listing: ${host}`, body: changeBody(host, card), labels: [LABEL.changed] });
+    if (!refused.has(reviewedHash(host, card)))
+      await gh.openIssue({
+        title: `Changed listing: ${host}`,
+        body: changeBody(host, card),
+        labels: [LABEL.changed],
+      });
 }
 
 export async function checkHealth(deps) {

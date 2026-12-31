@@ -10,6 +10,7 @@ import { isPublicAddress, parseHost, resolvePublic } from "../scripts/lib/host.m
 import { listProblems } from "../scripts/lib/list.mjs";
 import * as options from "../scripts/lib/options.mjs";
 import { getJson, probe, readPages } from "../scripts/lib/probe.mjs";
+import { cardText } from "../scripts/lib/review.mjs";
 import { codeBlock, visibleTextProblem } from "../scripts/lib/text.mjs";
 import { card, listWith } from "./fakes.mjs";
 
@@ -48,6 +49,24 @@ test("a listing cannot close its code block", () => {
   assert.equal(codeBlock("a ``` b\n@someone"), "````text\na ``` b\n@someone\n````");
 });
 
+test("a long description is shown in full, without scrolling sideways", () => {
+  const shown = cardText("a.org", card({ description: `${"x".repeat(299)}y`, name: "a ```` b" }));
+  assert.ok(shown.split("\n").filter((l) => /^ *x|^Desc/.test(l)).every((l) => l.length <= 94));
+  assert.match(shown, /xy$/m);
+  assert.match(shown, /^`{5}text\n/);
+});
+
+test("a server is asked at the address that was checked, under its own name", async () => {
+  const asked = [];
+  const get = async (at) => {
+    asked.push(at);
+    return at.path === "/api/v1/discovery" ? discovery() : info();
+  };
+  assert.equal((await probe("chat.example.org:8443", { resolve: async () => "8.8.8.8", get })).state, "up");
+  for (const at of asked) assert.deepEqual([at.address, at.name, at.port], ["8.8.8.8", "chat.example.org", 8443]);
+  assert.equal(asked.length, 2);
+});
+
 const discovery = (change = {}) => ({
   status: 200,
   cert: card().cert_sha256,
@@ -83,6 +102,7 @@ test("a page is read over a self-signed certificate, with its fingerprint, a siz
   const cert = readFileSync(join(dir, "c.pem"));
   const server = createServer({ key: readFileSync(join(dir, "k.pem")), cert }, (req, res) => {
     if (req.url === "/slow") return;
+    if (req.url === "/switch") return res.socket.write("HTTP/1.1 101 Go\r\nConnection: Upgrade\r\nUpgrade: x\r\n\r\n");
     if (req.url === "/moved") return res.writeHead(302, { location: "/ok" }).end();
     res.end(req.url === "/large" ? "x".repeat(100_000) : JSON.stringify({ host: req.headers.host }));
   });
@@ -95,6 +115,7 @@ test("a page is read over a self-signed certificate, with its fingerprint, a siz
   assert.equal(ok.cert, new X509Certificate(cert).fingerprint256.toLowerCase());
   assert.equal((await getJson({ ...at, path: "/moved" })).status, 302);
   await assert.rejects(getJson({ ...at, path: "/large" }), /too large/);
+  await assert.rejects(getJson({ ...at, path: "/switch" }), /closed the connection/);
   await assert.rejects(getJson({ ...at, path: "/slow", timeoutMs: 100 }), /did not answer in time/);
 });
 

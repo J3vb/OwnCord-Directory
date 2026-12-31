@@ -41,8 +41,8 @@ export function github({ token, repository, apiUrl = "https://api.github.com", f
       }),
     editIssue: (issue, change) => call("PATCH", `/issues/${issue}`, change),
     openIssue: (issue) => call("POST", "/issues", issue),
-    openIssues: (query) =>
-      all(`/issues?state=open&${new URLSearchParams(query)}`).then((l) => l.filter((i) => !i.pull_request)),
+    issues: (query) =>
+      all(`/issues?${new URLSearchParams(query)}`).then((l) => l.filter((i) => !i.pull_request)),
     readList: async () => {
       const file = await call("GET", `/contents/${LIST_PATH}`);
       return { list: JSON.parse(Buffer.from(file.content, "base64").toString("utf8")), sha: file.sha };

@@ -2,22 +2,26 @@ name: Applications
 
 on:
   issues:
-    types: [opened, edited, reopened, labeled]
+    types: [opened, edited, reopened]
+  issue_comment:
+    types: [created]
 
 permissions: {}
 
-# One issue is handled one step at a time. The list itself is safe when several issues finish together: a write
-# on an old copy is refused and done again (scripts/lib/github.mjs).
+# A comment never waits behind a check, because GitHub drops a waiting run when a newer one arrives. The list itself
+# is safe when several runs finish together: a write on an old copy is refused and done again
+# (scripts/lib/github.mjs).
 concurrency:
-  group: issue-${{ github.event.issue.number }}-${{ github.event.action == 'labeled' && github.event.label.name || 'check' }}
+  group: issue-${{ github.event.issue.number }}-${{ github.event.comment.id || 'check' }}
   cancel-in-progress: false
 
 jobs:
   handle:
     if: >-
-      github.event.action != 'labeled' ||
-      (github.event.sender.login == github.repository_owner &&
-      (github.event.label.name == 'approved' || github.event.label.name == 'removed'))
+      github.event_name == 'issues' ||
+      (github.event.comment.user.login == github.repository_owner &&
+      !github.event.issue.pull_request &&
+      startsWith(github.event.comment.body, '/'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

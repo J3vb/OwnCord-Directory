@@ -79,7 +79,7 @@ export function fakeGithub(list = listWith()) {
       return reply(201, {});
     }],
     ["GET", /^\/issues$/, (_, __, query) =>
-      reply(200, state.issues.filter((i) => i.state === "open" &&
+      reply(200, state.issues.filter((i) => i.state === query.get("state") &&
         (!query.get("creator") || i.user.login === query.get("creator")) &&
         (!query.get("labels") || i.labels.includes(query.get("labels")))))],
   ];

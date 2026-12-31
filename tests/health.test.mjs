@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { checkHealth } from "../scripts/health.mjs";
-import { NOW, fakeGithub, listWith, up } from "./fakes.mjs";
+import { changeBody } from "../scripts/apply.mjs";
+import { NOW, card, fakeGithub, listWith, up } from "./fakes.mjs";
 
 const DOWN = { state: "down", why: "no answer" };
 const days = (n) => new Date(NOW.getTime() + n * 86_400_000);
@@ -91,6 +92,37 @@ test("changed text waits in one issue while the approved text stays", async () =
   answers["a.org"] = up();
   await check();
   assert.equal(hub.issues[0].state, "closed");
+});
+
+test("a text that the maintainer refused is not asked about again, and a newer one is", async () => {
+  const { hub, check, answers } = setup({ "a.org": up({ description: "New text." }) });
+  await check();
+  hub.issues[0].state = "closed";
+  await check();
+  assert.equal(hub.issues.length, 1);
+  answers["a.org"] = up({ description: "Newer text." });
+  await check();
+  assert.equal(hub.issues.length, 2);
+});
+
+test("a text that went away by itself is asked about when it comes back", async () => {
+  const { hub, check, answers } = setup({ "a.org": up({ description: "New text." }) });
+  await check();
+  answers["a.org"] = up();
+  await check();
+  answers["a.org"] = up({ description: "New text." });
+  await check();
+  assert.deepEqual(hub.issues.map((i) => i.state), ["closed", "open"]);
+});
+
+test("a visitor's issue does not stand in for the bot's", async () => {
+  const { hub, check } = setup({ "a.org": up({ description: "New text." }) });
+  const body = changeBody("a.org", card({ description: "New text." }));
+  hub.addIssue({ body, labels: ["changed-listing"] });
+  hub.addIssue({ body, labels: ["changed-listing"] }).state = "closed";
+  await check();
+  assert.equal(hub.issues.length, 3);
+  assert.equal(hub.issues[0].state, "open");
 });
 
 test("an empty list is written again now and then", async () => {
