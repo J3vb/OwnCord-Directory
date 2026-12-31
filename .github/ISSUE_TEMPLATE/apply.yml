@@ -1,0 +1,33 @@
+name: List my server
+description: Ask for a place in the server list of the OwnCord apps.
+title: "List my server"
+labels: ["application"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The easy way is the **Apply on GitHub** button in your server's admin panel, under Settings, on the Discovery card. It fills in both answers for you.
+
+        **This form and your server's address are public.** If the server runs at home, that is your home connection's address.
+  - type: input
+    id: host
+    attributes:
+      label: Server address
+      description: The address people connect to from outside your network. Leave the port out when it is 443.
+      placeholder: chat.example.org:8443
+    validations:
+      required: true
+  - type: input
+    id: token
+    attributes:
+      label: Code from the admin panel
+      description: It proves that you own the server. It gives no access to it.
+    validations:
+      required: true
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: Rules
+      options:
+        - label: My server follows the [rules](https://github.com/J3vb/OwnCord-Directory/blob/main/RULES.md).
+          required: true
