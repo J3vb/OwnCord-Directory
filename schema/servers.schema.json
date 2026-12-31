@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "OwnCord server list",
+  "description": "The file the OwnCord apps read. Written by the workflows only.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "generated_at", "servers"],
+  "properties": {
+    "schema": { "const": 1 },
+    "generated_at": { "$ref": "#/$defs/time" },
+    "servers": { "type": "array", "items": { "$ref": "#/$defs/server" } }
+  },
+  "$defs": {
+    "time": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$" },
+    "server": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "host",
+        "name",
+        "description",
+        "tags",
+        "languages",
+        "region",
+        "registration",
+        "icon_hash",
+        "cert_sha256",
+        "protocol_epoch",
+        "status",
+        "last_seen",
+        "listed_at"
+      ],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[0-9a-f]{8}$", "description": "First 8 characters of the SHA-256 of host." },
+        "host": { "type": "string", "maxLength": 261, "description": "host or host:port; no port means 443." },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100, "description": "At most 100 bytes in UTF-8." },
+        "description": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "tags": {
+          "type": "array",
+          "maxItems": 5,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "gaming",
+              "community",
+              "friends",
+              "roleplay",
+              "esports",
+              "streaming",
+              "music",
+              "art",
+              "movies-tv",
+              "anime",
+              "books",
+              "technology",
+              "programming",
+              "science",
+              "education",
+              "language-learning",
+              "sports",
+              "hobbies"
+            ]
+          }
+        },
+        "languages": {
+          "type": "array",
+          "maxItems": 3,
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^[a-z]{2}$" }
+        },
+        "region": { "enum": ["", "EU", "NA", "SA", "AS", "OC", "AF"] },
+        "registration": { "enum": ["open", "approval"] },
+        "icon_hash": { "type": "string", "pattern": "^[0-9a-f]{0,64}$" },
+        "cert_sha256": { "type": "string", "pattern": "^[0-9a-f]{2}(:[0-9a-f]{2}){31}$" },
+        "protocol_epoch": { "type": "integer" },
+        "status": {
+          "enum": ["online", "offline", "hidden"],
+          "description": "hidden: it runs, but nobody can join without an invite, or it is too old."
+        },
+        "last_seen": { "$ref": "#/$defs/time" },
+        "listed_at": { "$ref": "#/$defs/time" }
+      }
+    }
+  }
+}

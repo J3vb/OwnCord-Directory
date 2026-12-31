@@ -1,0 +1,21 @@
+name: Remove my server
+description: For when you cannot turn Discovery off yourself.
+title: "Remove my server"
+labels: ["removal"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **You do not need this form if your server still runs.** Turn Discovery off in the admin panel and save. Your server leaves the list by itself, usually within a few hours.
+  - type: input
+    id: host
+    attributes:
+      label: Server address
+    validations:
+      required: true
+  - type: textarea
+    id: reason
+    attributes:
+      label: Why can you not turn Discovery off
+    validations:
+      required: true

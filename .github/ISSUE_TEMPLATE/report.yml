@@ -1,0 +1,22 @@
+name: Report a server
+description: Tell us about a listed server that breaks the rules.
+title: "Report a server"
+labels: ["report"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This form is public.** Do not put private details, names of people or illegal material in it. If someone is in danger, contact the police first.
+  - type: input
+    id: host
+    attributes:
+      label: Server address
+    validations:
+      required: true
+  - type: textarea
+    id: reason
+    attributes:
+      label: What is wrong
+      description: Which rule does the server break, and how did you notice?
+    validations:
+      required: true
